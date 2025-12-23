@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Story Maze</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'love-pink': '#ff758c',
+                        'love-bg': '#fff0f3',
+                        'soft-purple': '#a29bfe',
+                    },
+                    fontFamily: {
+                        'hand': ['"Patrick Hand"', 'cursive'],
+                        'body': ['"Nunito"', 'sans-serif'],
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-15px)' },
+                        },
+                        floatSlow: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        }
+                    },
+                    animation: {
+                        float: 'float 4s ease-in-out infinite',
+                        floatSlow: 'floatSlow 6s ease-in-out infinite',
+                        wiggle: 'wiggle 3s ease-in-out infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #fff0f3;
+            /* Force Single Frame - No Scrollbars on main map */
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden; 
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+        
+        .polaroid {
+            background: white;
+            padding: 10px;
+            padding-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transform: rotate(-2deg);
+            transition: transform 0.3s ease;
+        }
+        .polaroid:hover {
+            transform: rotate(0deg) scale(1.02);
+        }
+
+        /* SVG Line Layer */
+        #svg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        path {
+            fill: none;
+            stroke: #ff758c; 
+            stroke-width: 3;
+            stroke-dasharray: 10, 5;
+            stroke-linecap: round;
+            transition: d 0.3s ease;
+        }
+        
+        .decoration {
+            position: absolute;
+            opacity: 0.85; /* Slight transparency for background feel */
+            pointer-events: none; /* Make sure they don't block buttons */
+            z-index: 0;
+        }
+
+        .stage-btn {
+            position: absolute; 
+            transform: translate(-50%, -50%); 
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .stage-btn:hover {
+            transform: translate(-50%, -50%) scale(1.1) rotate(3deg) !important;
+            box-shadow: 0 0 25px rgba(255, 117, 140, 0.8);
+            z-index: 50; 
+        }
+        
+        /* Custom Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #ff758c; border-radius: 4px; }
+    </style>
+</head>
+<body class="font-body text-gray-700 relative selection:bg-love-pink selection:text-white">
+
+    <img src="https://cdn-icons-png.flaticon.com/128/616/616408.png" class="decoration w-20 top-5 left-5 animate-wiggle" alt="dog">
+    
+    <img src="https://cdn-icons-png.flaticon.com/128/616/616430.png" class="decoration w-24 bottom-5 right-5 animate-float" style="animation-delay: 1s;" alt="dog">
+    
+    <img src="https://cdn-icons-png.flaticon.com/128/2930/2930055.png" class="decoration w-28 top-8 right-32 animate-floatSlow" alt="cloud">
+    <img src="https://cdn-icons-png.flaticon.com/128/869/869869.png" class="decoration w-12 top-5 right-10 animate-spin-slow" alt="sun">
+    
+    <img src="https://cdn-icons-png.flaticon.com/128/414/414927.png" class="decoration w-20 top-24 left-1/4 animate-float" style="animation-delay: 2s;" alt="cloud small">
+
+    <img src="https://cdn-icons-png.flaticon.com/128/2663/2663108.png" class="decoration w-20 bottom-8 left-1/2 -translate-x-1/2" alt="teddy">
+
+    
+    <img src="https://cdn-icons-png.flaticon.com/128/2926/2926747.png" class="decoration w-10 top-1/3 right-1/4 rotate-12" alt="flower">
+    <img src="https://cdn-icons-png.flaticon.com/128/5980/5980644.png" class="decoration w-12 bottom-1/4 left-1/4 -rotate-12" alt="flower pink">
+    <img src="https://cdn-icons-png.flaticon.com/128/833/833472.png" class="decoration w-8 bottom-32 left-32" alt="heart">
+    
+    <img src="https://cdn-icons-png.flaticon.com/128/616/616490.png" class="decoration w-6 top-1/2 left-10" alt="star">
+    <img src="https://cdn-icons-png.flaticon.com/128/616/616490.png" class="decoration w-8 top-1/3 right-10" alt="star">
+
+    <div class="absolute top-8 left-0 w-full text-center z-20 pointer-events-none">
+        <h1 class="text-6xl font-hand font-bold text-love-pink drop-shadow-sm bg-white/60 inline-block px-8 py-2 rounded-full backdrop-blur-sm">Our Story Maze</h1>
+    </div>
+
+    <div id="map-container" class="w-full h-full relative z-10">
+        <svg id="svg-layer">
+            <path id="curve-path" d=""></path>
+        </svg>
+        <div id="stages-wrapper"></div>
+    </div>
+
+    <div id="level-screen" class="hidden fixed inset-0 bg-love-bg/95 z-50 overflow-y-auto backdrop-blur-md">
+        <div class="relative w-full min-h-screen flex items-center justify-center p-4 py-10">
+            
+            <button onclick="showMap()" class="fixed top-6 left-6 text-love-pink hover:text-red-500 font-bold bg-white px-6 py-2 rounded-full shadow-md z-50 transition transform hover:scale-105">
+                ← Back
+            </button>
+
+            <div class="glass-card rounded-3xl p-8 w-full max-w-md text-center relative shadow-2xl animate-fade-in-up flex flex-col items-center">
+                
+                <div class="mb-6 shrink-0">
+                    <div class="polaroid">
+                        <img id="level-img" src="" alt="Memory" class="w-64 h-56 object-cover rounded-sm">
+                    </div>
+                </div>
+                
+                <h2 id="level-story" class="font-hand text-2xl mb-6 text-gray-800 leading-relaxed w-full px-2"></h2>
+
+                <div class="bg-white/80 rounded-xl p-4 shadow-inner mb-4 w-full">
+                    <p id="level-question" class="text-xs font-bold text-love-pink uppercase tracking-wide mb-2">Question</p>
+                    <p id="level-q-text" class="mb-3 text-gray-600 text-sm font-semibold">?</p>
+                    <input type="text" id="answer-input" placeholder="Type answer here..." 
+                        class="w-full px-4 py-2 rounded-lg border-2 border-pink-100 focus:border-love-pink focus:outline-none transition-colors text-center bg-white text-gray-700">
+                    <p id="level-hint" class="hidden text-xs text-soft-purple font-bold mt-2 italic animate-pulse"></p>
+                </div>
+
+                <p id="feedback-msg" class="h-6 text-sm font-bold mb-1"></p>
+                <button onclick="checkAnswer()" 
+                    class="w-full bg-love-pink hover:bg-red-400 text-white font-bold py-3 px-6 rounded-xl shadow-lg transform transition active:scale-95 shrink-0">
+                    Unlock Next
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="finale-screen" class="hidden fixed inset-0 bg-love-bg/98 z-50 flex items-center justify-center backdrop-blur-xl p-4">
+        <div class="glass-card rounded-3xl p-8 w-full max-w-2xl text-center relative shadow-2xl animate-fade-in-up border-4 border-love-pink/30 flex flex-col max-h-[90vh]">
+            
+            <h1 class="text-5xl md:text-6xl font-hand font-bold text-love-pink mb-2 shrink-0">Love you Ms. Gupta! ❤️</h1>
+            <p class="text-gray-400 text-sm mb-6 uppercase tracking-widest shrink-0">You made it to the end</p>
+
+            <div id="note-content" class="font-hand text-2xl text-gray-700 leading-loose text-left overflow-y-auto custom-scrollbar px-4 mb-6">
+                <p>My Dearest,</p>
+                <br>
+                <p>If you are reading this, you have unlocked every single memory we've made so far. Distance might keep us apart right now — you in Delhi, me in Pune — but every photo in this maze reminds me that no distance is big enough.</p>
+                <br>
+                <p>Thank you for being my biggest blessing, my caretaker, my roast-partner, and the most beautiful part of my life. I cannot wait to come back to campus and create a million more memories with you.</p>
+                <br>
+                <p>I love you, always.</p>
+                <br>
+                <p class="text-right font-bold text-love-pink">- Your Idiot</p>
+            </div>
+
+            <button onclick="location.reload()" class="w-full bg-love-pink hover:bg-red-400 text-white font-bold py-3 px-6 rounded-xl shadow-lg transform transition active:scale-95 shrink-0">
+                Replay Our Story
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const memories = [
+            {
+                id: 1,
+                image: "1.jpeg", 
+                story: "Uff, seeing this brings it all back. You looked absolutely stunning that day. Such a hottie sitting beside me I was too busy admiring her in the dark. Holding your hand there is one of my favorite memories.",
+                question: "Do you remember which movie we were supposedly watching?",
+                answers: ["Tumbad", "Tumbbad", "tumbad", "tumbad movie", "the tumbad", "tumbbad"], 
+                hint: "The folklore masterpiece where it rained the entire time."
+            },
+            {
+                id: 2,
+                image: "2.jpeg", 
+                story: "Such a cute little baby sitting on the rack. Ohh my god, I cannot do anything but adore you. Remember, you made a lot of people crush on you that day. I feel blessed to be the lucky guy behind the camera.",
+                question: "Can you recall which event this was?",
+                answers: ["RIC", "ric", "Research Industrial Conclave", "research industrial conclave", "Ric"],
+                hint: "The night you were a fabulous anchor (and we suffered through Madhur Virli)."
+            },
+            {
+                id: 3,
+                image: "3.jpeg", 
+                story: "Look at that puppy face - pure manipulation. I refused to leave the room, mostly to hold your hand, but also to witness the absolute tragedy of your poor bum getting turned into a pincushion. I still don't know how you survived that, but you looked cute doing it.",
+                question: "How many injections did you take in total?",
+                answers: ["5", "five", "Five"],
+                hint: "The count wasn't even... one bum took more damage than the other! Hehe."
+            },
+            {
+                id: 4,
+                image: "4.jpeg", 
+                story: "Look at this 'Sleeping Beauty'. ohh no, we missed the bus which just went by in front of our eyes. It was such a memorable time with you, I always cherish those moments.",
+                question: "You remember where were we returning from ?",
+                answers: ["shillong", "Shillong", "Shilong", "shilong"],
+                hint: "Too cold - remember, one who undresses first wins"
+            },
+            {
+                id: 5,
+                image: "5.jpeg", 
+                story: "This cutie shaitaan. I want her for my entire life. Keep puuling my leg, I love it, haha.",
+                question: "You remember what was the necklace you wearing made of ?",
+                answers: ["flowers", "Flowers", "Flower", "flower", "bouquet", "Bouquet"],
+                hint: "Something that blooms just like you."
+            },
+            {
+                id: 6,
+                image: "6.jpeg", 
+                story: "God, look at you. I could spend all day staring at this face. Remember our Westside marathons? I know I technically torture you by making you try on fifty different outfits, but I secretly love being your personal stylist. You make everything look good, so can you really blame me?",
+                question: "We took the 'scenic route' to the city that day. I did something dramatic mid-air related to a movie. Which movie was it?",
+                answers: ["laila majnu","Laila Majnu", "laila Majnu","Laila majnu", "laila majnu movie"],
+                hint: "A 'pagal' love story with that one specific scene you absolutely obsess over."
+            },
+            {
+                id: 7,
+                image: "7.jpeg", 
+                story: "This place, this dress and this smile, will always remain closest to my heart. You look so so good in traditionals, my dear love.",
+                question: "You remember what place is this?",
+                answers: ["ncs","NCS", "food court","Food court", "Food Court"],
+                hint: "We have visited this place multiple times for food and hangouts."
+            },
+            {
+                id: 8,
+                image: "8.jpeg", 
+                story: "Your bevadi bestfriend. You people are so fun, look how she dies on the ghaat.",
+                question: "You remember what day (festival) was this",
+                answers: ["holi","Holi"],
+                hint: "Festival of colors - you came to pick me from my hostel window."
+            },
+            {
+                id: 9,
+                image: "9.jpeg", 
+                story: "Sun-kissed and sleepy. This was right after one of our library all-nighters, wasn't it? I swear, 10% of that night was studying, and 90% was just me roasting you and staring at you while you laughed. You look absolutely radiant here—even running on zero sleep and caffeine.",
+                question: "We were starving after this. Where did we head immediately after for our morning meal?",
+                answers: ["kv","kv gate", "KV","KV Gate", "KV gate", "kv Gate", "kvgate", "Kvgate", "KVGATE", "Kvgate", "Kv Gate", "kv gate", "KV gate maggi", "kv gate maggie", "KV gate maggie", "kv gate maggi", "kvgate maggi", "KVGATE MAGGI", "Kvgate maggi"],
+                hint: "Our standard morning spot. You have an cute little liking with the maggi there."
+            },
+            {
+                id: 10,
+                image: "10.jpeg", 
+                story: "Ahaa, my first ghaat session. How can I forget, it was you who took me out of my comfort zone and made my life happening, I owe all my fun in life to you, or I would have been a boring brat.",
+                question: "You remember what drink was this?",
+                answers: ["beer","Beer"],
+                hint: "Well it was actually alcholic, I acted more that day."
+            },
+            {
+                id: 11,
+                image: "11.jpeg", 
+                story: "Puchi Puchi, I love clicking such pictures of you haha. That's the time when we were working beside Soni sisters in library, we hated them.",
+                question: "You remember company's assignement were we doing that time?",
+                answers: ["jpmc","JPMC", "Jpmc","JP Morgan", "jp morgan", "JP Morgan Chase", "jp morgan chase"],
+                hint: "You were amongst the top girls in campus to reach the final round (interview)."
+            },
+            {
+                id: 12,
+                image: "12.jpeg", 
+                story: "And a lovely kurta you gifted me. I love this so much. Thankyou so much for this gift, I adore you a lot, just streaming your eyes forever and celebrating all festives together.",
+                question: "How about recalling what festival was this (easy yrr)?",
+                answers: ["diwali","Diwali", "deepavali", "Deepavali"],
+                hint: "Ahaa, no hints. It's Diwali - I love this time."
+            },
+        ];
+
+        const coordinates = memories.map((_, index) => {
+            const total = memories.length;
+            const x = 5 + (index * (90 / (total - 1)));
+            const y = index % 2 === 0 ? 60 : 45; 
+            return { x, y };
+        });
+
+        let currentStage = 0;
+        let highestUnlocked = 0;
+        let attempts = 0;
+        
+        function init() {
+            renderMap();
+            window.addEventListener('resize', drawPath);
+        }
+
+        function renderMap() {
+            const container = document.getElementById('stages-wrapper');
+            container.innerHTML = '';
+
+            memories.forEach((memory, index) => {
+                const isUnlocked = index <= highestUnlocked;
+                const isCompleted = index < highestUnlocked;
+                const coords = coordinates[index];
+                
+                const btn = document.createElement('div');
+                btn.style.left = coords.x + '%';
+                btn.style.top = coords.y + '%';
+                
+                btn.className = `stage-btn w-14 h-14 rounded-full flex items-center justify-center font-bold text-lg cursor-pointer border-4 z-20 bg-white
+    ${isUnlocked 
+        ? 'border-love-pink text-love-pink shadow-[0_0_15px_rgba(255,117,140,0.6)]' 
+        : 'border-gray-200 text-gray-300 cursor-not-allowed grayscale'}`;
+                
+                btn.innerHTML = isCompleted ? '★' : (index + 1);
+                
+                if (isUnlocked) {
+                    btn.onclick = () => openLevel(index);
+                }
+                container.appendChild(btn);
+            });
+            setTimeout(drawPath, 10);
+        }
+
+        function drawPath() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const path = document.getElementById('curve-path');
+
+            const points = coordinates.map(c => ({
+                x: (c.x / 100) * width,
+                y: (c.y / 100) * height
+            }));
+
+            let d = `M ${points[0].x} ${points[0].y}`;
+            for (let i = 0; i < points.length - 1; i++) {
+                const p1 = points[i];
+                const p2 = points[i+1];
+                const midX = (p1.x + p2.x) / 2;
+                d += ` C ${midX} ${p1.y}, ${midX} ${p2.y}, ${p2.x} ${p2.y}`;
+            }
+            path.setAttribute('d', d);
+        }
+
+        function openLevel(index) {
+            currentStage = index;
+            attempts = 0;
+            document.getElementById('level-screen').classList.remove('hidden');
+            const data = memories[index];
+            document.getElementById('level-img').src = data.image;
+            document.getElementById('level-story').innerText = data.story;
+            document.getElementById('level-q-text').innerText = data.question;
+            document.getElementById('feedback-msg').innerText = '';
+            document.getElementById('level-hint').classList.add('hidden');
+            document.getElementById('answer-input').value = '';
+            document.getElementById('answer-input').focus();
+        }
+
+        function showMap() {
+            document.getElementById('level-screen').classList.add('hidden');
+            renderMap(); 
+        }
+
+        function showFinale() {
+            document.getElementById('level-screen').classList.add('hidden');
+            document.getElementById('finale-screen').classList.remove('hidden');
+            
+            var end = Date.now() + (15 * 1000);
+            var colors = ['#ff758c', '#ffffff'];
+
+            (function frame() {
+                confetti({
+                    particleCount: 2,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: colors
+                });
+                confetti({
+                    particleCount: 2,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: colors
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('answer-input');
+            const feedback = document.getElementById('feedback-msg');
+            const hintEl = document.getElementById('level-hint');
+            const userAns = input.value.trim().toLowerCase();
+            const correctAnswers = memories[currentStage].answers.map(a => a.toLowerCase());
+
+            if (correctAnswers.some(ans => userAns.includes(ans))) {
+                feedback.innerText = "Correct! ❤️";
+                feedback.className = "h-5 text-sm font-bold mb-1 text-green-500";
+                hintEl.classList.add('hidden');
+                
+                confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+                
+                setTimeout(() => {
+                    if (currentStage === highestUnlocked) highestUnlocked++;
+                    if (highestUnlocked >= memories.length) {
+                        showFinale(); 
+                    } else {
+                        showMap();
+                    }
+                }, 1500);
+            } else {
+                attempts++;
+                const card = document.querySelector('.glass-card');
+                card.classList.remove('shake');
+                void card.offsetWidth; 
+                card.classList.add('shake');
+                if (attempts === 1) {
+                    feedback.innerText = "Not quite! Look at the hint above";
+                    feedback.className = "h-5 text-sm font-bold mb-1 text-soft-purple";
+                    hintEl.innerText = memories[currentStage].hint;
+                    hintEl.classList.remove('hidden');
+                } else if (attempts >= 3) {
+                    feedback.innerText = `It was: ${memories[currentStage].answers[0]}`;
+                    feedback.className = "h-5 text-sm font-bold mb-1 text-love-pink";
+                    setTimeout(() => { if (currentStage === highestUnlocked) highestUnlocked++; showMap(); }, 2000);
+                } else {
+                    feedback.innerText = "Try again!";
+                    feedback.className = "h-5 text-sm font-bold mb-1 text-red-500";
+                }
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
